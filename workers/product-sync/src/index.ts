@@ -17,6 +17,7 @@ export interface Env {
   WC_CONSUMER_KEY: string;
   WC_CONSUMER_SECRET: string;
   WEBHOOK_SECRET: string;
+  ENVIRONMENT?: string;  // "staging" or "production", set in wrangler.toml
   GITHUB_TOKEN?: string;  // GitHub Personal Access Token for triggering workflow_dispatch
 }
 
@@ -1726,6 +1727,11 @@ async function verifyProductCounts(env: Env): Promise<{
 // Uses workflow_dispatch API to trigger the deploy.yml workflow
 // Prevents excessive rebuilds when multiple products are updated in quick succession
 async function triggerSiteRebuild(env: Env): Promise<{ triggered: boolean; reason: string }> {
+  // The dispatch below builds the live site, so staging must never send it.
+  if (env.ENVIRONMENT === 'staging') {
+    return { triggered: false, reason: 'Staging does not trigger production rebuilds' };
+  }
+
   // Skip if no GitHub token configured
   if (!env.GITHUB_TOKEN) {
     return { triggered: false, reason: 'No GITHUB_TOKEN configured' };

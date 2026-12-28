@@ -12,12 +12,14 @@ id = "50743a0e269f4450b61bb690847534c4"
 binding = "CLIENT_LOGOS_BUCKET"
 bucket_name = "hercules-uk-client-logos"
 
-# Scheduled triggers (cron jobs) — disabled to prevent uncontrolled full syncs
-# [triggers]
-# crons = ["0 3 * * *"]  # Run daily at 3 AM UTC
+# Staging has no cron. The empty list is required: leaving this commented out does
+# not unregister a cron that an earlier deploy registered.
+[triggers]
+crons = []
 
 # Environment variables
 [vars]
+ENVIRONMENT = "staging"
 WC_STORE_URL = "https://staging.hercules-merchandise.co.uk"
 ASTRO_SITE_URL = "https://hercules-uk-staging-e9z.pages.dev"
 
@@ -54,5 +56,6 @@ bucket_name = "hercules-uk-client-logos"
 crons = ["* * * * *", "0 3 * * *"]
 
 [env.production.vars]
+ENVIRONMENT = "production"
 WC_STORE_URL = "https://hercules-merchandise.co.uk"
 ASTRO_SITE_URL = "https://hercules-uk.pages.dev"
