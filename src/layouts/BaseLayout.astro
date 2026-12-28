@@ -82,6 +82,11 @@ if (shouldNoindex && nofollow) {
 // Staging: always noindex, nofollow (IS_STAGING=true in .env / GitHub Actions env)
 if (import.meta.env.IS_STAGING === 'true' || import.meta.env.PUBLIC_IS_STAGING === 'true') robotsMeta = robotsConfig.none;
 
+// Staging builds load no GTM container, so staging visits never reach the live GA4/Ads
+// (decided 2026-12-03). Same source on both targets, only PUBLIC_IS_STAGING differs, so a staging-to-production merge cannot drop
+// the live container (GTM-TW5HR72); deploy.yml checks both artifacts.
+const loadGtm = !(import.meta.env.IS_STAGING === 'true' || import.meta.env.PUBLIC_IS_STAGING === 'true');
+
 // Only explicit verified equivalents may produce alternate links.
 const hreflangs = getHreflangUrls(currentPath, 'en');
 
@@ -388,9 +393,11 @@ if (jsonLd) {
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TW5HR72"
-  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- Google Tag Manager (noscript) - live builds only, see loadGtm -->
+  {loadGtm && (
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TW5HR72"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  )}
   <!-- End Google Tag Manager (noscript) -->
 
   <TopBar />
@@ -428,7 +435,7 @@ if (jsonLd) {
   </script>
 
   <!-- Deferred Analytics & Tracking Scripts — pushed beyond PSI test window (12s+) -->
-  <script is:inline>
+  <script is:inline data-no-gtm={loadGtm ? undefined : 'staging'}>
     (function(){
       var phase1=false, phase2=false;
 
@@ -436,6 +443,9 @@ if (jsonLd) {
         if('requestIdleCallback' in window) requestIdleCallback(fn,{timeout:3000});
         else setTimeout(fn,100);
       }
+
+      // Staging loads no GTM and none of the deferred tracking below.
+      if (document.currentScript && document.currentScript.dataset.noGtm) return;
 
       // Google Tag Manager — loaded at once, no timer and no wait for an interaction.
       // The Consent Mode default (and the saved-choice replay) runs in <head>, before this.
